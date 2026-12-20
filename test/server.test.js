@@ -39,6 +39,7 @@ async function setup(t, { adminPassword = 'admin-pass-123' } = {}) {
     server.closeAllConnections?.();
     await new Promise((resolve) => server.close(resolve));
     await runtime.shutdown();
+    await logger.flush();
     removeDirectory(dataDir);
   });
   return { base, dataDir, fakes: fakes.state, logger, runtime };

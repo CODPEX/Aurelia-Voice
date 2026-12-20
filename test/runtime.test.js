@@ -29,6 +29,7 @@ function setup(t, { adminPassword = '' } = {}) {
   });
   t.after(async () => {
     await runtime.shutdown();
+    await logger.flush();
     removeDirectory(dataDir);
   });
   return { dataDir, logger, runtime, ...fakes };
@@ -160,15 +161,19 @@ test('start, stop and restart control the worker without duplicate connections',
 test('saved settings survive a restart and boot reconnects automatically', async (t) => {
   const dataDir = temporaryDirectory();
   const firstFakes = createFakes();
+  const firstLogger = new Logger({ logDir: path.join(dataDir, 'logs'), echo: false });
   const first = createRuntime({
     dataDir,
-    logger: new Logger({ logDir: path.join(dataDir, 'logs'), echo: false }),
+    logger: firstLogger,
     xiaomi: firstFakes.xiaomi,
     deepseek: firstFakes.deepseek,
     adminPassword: 'admin-secret',
     pollIntervalMs: 10,
   });
-  t.after(() => removeDirectory(dataDir));
+  t.after(async () => {
+    await Promise.all([firstLogger.flush(), secondLogger.flush()]);
+    removeDirectory(dataDir);
+  });
   await first.saveConfig(validInput());
   await first.shutdown();
 
@@ -500,6 +505,7 @@ test('stopping during an in-flight AI request aborts it and never plays a late r
     notifyChatStarted = resolve;
   });
   let sawAbort = false;
+  const logger = new Logger({ logDir: path.join(dataDir, 'logs'), echo: false });
   const slowDeepSeek = {
     ...fakes.deepseek,
     chat: (_config, _messages, { signal }) =>
@@ -517,13 +523,14 @@ test('stopping during an in-flight AI request aborts it and never plays a late r
   };
   const runtime = createRuntime({
     dataDir,
-    logger: new Logger({ logDir: path.join(dataDir, 'logs'), echo: false }),
+    logger,
     xiaomi: fakes.xiaomi,
     deepseek: slowDeepSeek,
     pollIntervalMs: 10,
   });
   t.after(async () => {
     await runtime.shutdown();
+    await logger.flush();
     removeDirectory(dataDir);
   });
   await runtime.saveConfig(validInput());
