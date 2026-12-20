@@ -59,7 +59,7 @@ AURELIA Voice 为家里的小爱音箱接入 DeepSeek。无需刷机、拆机或
 ### 准备
 
 - 一台可运行 Docker 的 NAS（Linux），已安装 Docker Engine 和 Docker Compose v2，或独立的 `docker-compose` 命令。
-- NAS 能访问互联网。默认部署只需从 GHCR 拉取镜像，**不必在 NAS 上安装 Node.js 或 npm**；仅在强制本地构建时需要访问 npm 与 Docker 基础镜像仓库。
+- NAS 能访问互联网。默认部署优先拉取 GHCR 镜像；若组织尚未把 GHCR 包设为公开，脚本会自动下载 GitHub Releases 的官方多架构镜像包，**不必在 NAS 上安装 Node.js 或 npm**；仅在强制本地构建时需要访问 npm 与 Docker 基础镜像仓库。
 - 一个已绑定小爱音箱的小米账号。需要纯数字的**小米 ID**（小米账号「个人信息」里查看，不是手机号或邮箱）。
 - 一个 DeepSeek API Key，可在 [DeepSeek 开放平台](https://platform.deepseek.com/) 创建。调用会产生相应费用，以平台最新价格为准。
 
@@ -79,7 +79,7 @@ sh scripts/deploy.sh
 
 1. 检查 Docker 与 Compose；
 2. 首次运行时生成仅当前用户可读的 `.env`，随机生成 24 位十六进制管理密码并打印到终端；
-3. 从 GHCR 拉取预构建镜像并后台启动（`linux/amd64`、`linux/arm64`）；若镜像暂时不可用，则自动回退到 `docker compose up -d --build` 本地构建；
+3. 优先从 GHCR 拉取预构建镜像；若 GHCR 尚不可匿名访问，则从 GitHub Releases 下载当前架构（`amd64` / `arm64`）的官方镜像包，经 `docker load` 导入并后台启动；两者都失败时才回退到 `docker compose up -d --build` 本地构建；
 4. 输出控制台地址、查看状态和日志的命令。
 
 **请立即保存终端打印的管理密码。** 它会写进 NAS 上的 `.env`，之后也可以在那里查看或修改。重复部署不会覆盖已有的 `.env`。
@@ -92,7 +92,16 @@ sh scripts/deploy.sh
 
 > 建议先使用较小众、明确的唤醒词（例如只保留 `深度求索`，然后说「小爱同学，深度求索，月亮为什么有阴晴圆缺」），确认链路正常后再调整。默认的 `请`、`你` 很宽泛，容易让普通指令也触发 DeepSeek。服务启动时只记录已有对话为基线，不会补答历史消息；必须是启动之后说的新指令。
 
-不想克隆仓库时，也可以直接运行官方镜像：
+每个版本标签的 GitHub Release 都附带可离线导入的镜像包。若想手动导入，而不是使用部署脚本：
+
+```sh
+# 按 NAS 架构选择 amd64 或 arm64，版本号与 Release 标签对应
+curl -fL -o aurelia-voice-linux-amd64.tar.gz \
+  https://github.com/CODPEX/Aurelia-Voice/releases/download/v2.0.0/aurelia-voice-linux-amd64.tar.gz
+gzip -dc aurelia-voice-linux-amd64.tar.gz | docker load
+```
+
+如果组织管理员已将 GHCR 容器包设为 Public，也可以直接运行：
 
 ```sh
 docker run -d --name aurelia-voice --restart unless-stopped \
@@ -108,7 +117,7 @@ docker run -d --name aurelia-voice --restart unless-stopped \
 
 推荐优先用上面的 `sh scripts/deploy.sh`。若只能用 Container Manager 或 Compose 图形界面：
 
-- 拉取预构建镜像时，使用 `ghcr.io/codpex/aurelia-voice:latest`，端口 `8787:8787`，数据卷挂载到 `/app/data`，并设置 `ADMIN_PASSWORD` 与 `TZ`；
+- 若 GHCR 包已公开，拉取 `ghcr.io/codpex/aurelia-voice:latest`；若是私有包，请使用一键脚本或下载 Releases 镜像包后 `docker load`。端口 `8787:8787`，数据卷挂载到 `/app/data`，并设置 `ADMIN_PASSWORD` 与 `TZ`；
 - 或以项目目录创建 Compose 项目。必须在项目环境变量或同目录 `.env` 中提供非空 `ADMIN_PASSWORD`，否则 Compose 会主动拒绝启动。
 
 ### 从旧版升级
@@ -208,7 +217,7 @@ docker compose start
 | 回答重复、自言自语或普通家电指令也被接管 | 唤醒词过宽，尤其默认的 `请`、`你` 或留空。只保留小众触发词并重新保存；本项目不能识别声纹，也无法完全排除把小米云端其他播报记录当成新指令的可能。 |
 | DeepSeek 测试失败 | 401 检查 Key；402 检查余额；404 检查 Base URL / 模型名；429 稍后重试；超时检查 NAS DNS、代理和出网。也可试 OpenAI 兼容代理，但其行为与可用模型由该服务决定。 |
 | 回答延迟偏高 | 模型采用流式按句播报，首句不必等整段生成；可在「对话与播报」缩短回答长度与上下文轮数，使用 `deepseek-chat` 并减少长思考型提示词。延迟还包含小米云端记录轮询、DeepSeek 首令牌耗时、TTS 合成与音箱起播。 |
-| 构建慢、拉取超时或重启循环 | 默认应直接从 GHCR 拉取预构建镜像；确认 NAS 可访问 `ghcr.io`。运行 `docker logs aurelia-voice` 查看报错。若回退到本地构建，需要能访问 Docker 基础镜像仓库与 npm；受限网络请配置代理或镜像。 |
+| 构建慢、拉取超时或重启循环 | 脚本会从 GHCR 或 GitHub Releases 获取预构建镜像；确认 NAS 可访问 `ghcr.io` 与 `github.com`。运行 `docker logs aurelia-voice` 查看报错。若回退到本地构建，需要能访问 Docker 基础镜像仓库与 npm；受限网络请配置代理或镜像。 |
 | 修改 PORT 不生效 | 修改 `.env` 后重建容器，而不是只重启；确认宿主机防火墙放行新端口。 |
 
 ### 获取 PassToken（仅在账号密码登录被安全验证拦住时）

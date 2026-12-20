@@ -46,8 +46,36 @@ case "$MODE" in
     if compose pull && compose up -d --no-build; then
       :
     else
-      echo "预构建镜像暂时无法拉取，自动改为从源码构建（需要能访问 npm）……" >&2
-      compose up -d --build
+      echo "GHCR 暂时不可匿名拉取，尝试从公开的 GitHub Release 获取预构建镜像……" >&2
+      case "$(uname -m)" in
+        x86_64|amd64) NAS_ARCH=amd64 ;;
+        aarch64|arm64) NAS_ARCH=arm64 ;;
+        *) NAS_ARCH= ;;
+      esac
+      VERSION=$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([0-9][0-9.]*\)".*/\1/p' package.json 2>/dev/null | head -n 1)
+      [ -n "${VERSION:-}" ] || VERSION=2.0.0
+      STARTED=0
+      if [ -n "$NAS_ARCH" ]; then
+        RELEASE_URL="https://github.com/CODPEX/Aurelia-Voice/releases/download/v${VERSION}/aurelia-voice-linux-${NAS_ARCH}.tar.gz"
+        ARCHIVE="${TMPDIR:-/tmp}/aurelia-voice-linux-${NAS_ARCH}.tar.gz"
+        IMAGE_TAR="${TMPDIR:-/tmp}/aurelia-voice-linux-${NAS_ARCH}.tar"
+        DOWNLOADED=0
+        if command -v curl >/dev/null 2>&1; then
+          curl -fL --retry 3 --connect-timeout 15 "$RELEASE_URL" -o "$ARCHIVE" && DOWNLOADED=1
+        elif command -v wget >/dev/null 2>&1; then
+          wget -O "$ARCHIVE" "$RELEASE_URL" && DOWNLOADED=1
+        fi
+        if [ "$DOWNLOADED" -eq 1 ] && gzip -dc "$ARCHIVE" > "$IMAGE_TAR" && docker load -i "$IMAGE_TAR"; then
+          if AURELIA_IMAGE="ghcr.io/codpex/aurelia-voice:latest" compose up -d --no-build; then
+            STARTED=1
+          fi
+        fi
+        rm -f "$ARCHIVE" "$IMAGE_TAR"
+      fi
+      if [ "$STARTED" -ne 1 ]; then
+        echo "预构建镜像暂时无法取得，自动改为从源码构建（需要能访问 npm）……" >&2
+        compose up -d --build
+      fi
     fi
     ;;
   build)

@@ -47,6 +47,9 @@ jobs:
     name: Build multi-arch image → GHCR
     needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -91,11 +94,31 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Make the community image publicly pullable
-        if: github.repository == 'CODPEX/Aurelia-Voice'
+      # The GHCR package may stay private under an organization's registry policy.
+      # Version tags additionally publish self-contained images as public GitHub
+      # Release assets, so the one-command NAS installer never depends on a login.
+      - name: Export loadable images for self-hosted NAS
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          set -eu
+          mkdir -p release-assets
+          docker buildx build --platform linux/amd64 \
+            --tag ghcr.io/codpex/aurelia-voice:latest \
+            --provenance=false --sbom=false \
+            --output type=docker,dest=release-assets/aurelia-voice-linux-amd64.tar .
+          docker buildx build --platform linux/arm64 \
+            --tag ghcr.io/codpex/aurelia-voice:latest \
+            --provenance=false --sbom=false \
+            --output type=docker,dest=release-assets/aurelia-voice-linux-arm64.tar .
+          gzip -9 release-assets/*.tar
+
+      - name: Attach NAS images to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh api --method PATCH \
-            /orgs/CODPEX/packages/container/aurelia-voice \
-            -f visibility=public
+          set -eu
+          tag="$GITHUB_REF_NAME"
+          gh release view "$tag" >/dev/null 2>&1 ||
+            gh release create "$tag" --title "AURELIA Voice $tag" --generate-notes
+          gh release upload "$tag" release-assets/*.tar.gz --clobber

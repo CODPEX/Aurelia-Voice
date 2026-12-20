@@ -69,4 +69,19 @@ test('GitHub Actions：验证后构建 amd64/arm64 镜像并发布到 CODPEX 的
   assert.match(dockerfile, /org\.opencontainers\.image\.source="https:\/\/github\.com\/CODPEX\/Aurelia-Voice"/);
   assert.match(dockerfile, /org\.opencontainers\.image\.licenses="GPL-3\.0-only"/);
   assert.match(dockerfile, /COPY --chown=node:node LICENSE \.\/LICENSE/);
+  const exportSteps = steps.filter((step) => step.if === "startsWith(github.ref, 'refs/tags/v')");
+  const runs = exportSteps.map((step) => step.run).filter(Boolean).join('\n');
+  assert.match(runs, /type=docker,dest=release-assets\/aurelia-voice-linux-amd64\.tar/);
+  assert.match(runs, /type=docker,dest=release-assets\/aurelia-voice-linux-arm64\.tar/);
+  assert.match(runs, /gh release upload "\$tag" release-assets\/\*\.tar\.gz --clobber/);
+  assert.equal(workflow.jobs.publish.permissions.contents, 'write');
+});
+
+test('NAS 部署脚本在 GHCR 私有或不可达时从公开 Release 导入对应架构镜像', () => {
+  const script = read('scripts/deploy.sh');
+  assert.match(script, /x86_64\|amd64\) NAS_ARCH=amd64/);
+  assert.match(script, /aarch64\|arm64\) NAS_ARCH=arm64/);
+  assert.match(script, /releases\/download\/v\$\{VERSION\}\/aurelia-voice-linux-\$\{NAS_ARCH\}\.tar\.gz/);
+  assert.match(script, /docker load -i "\$IMAGE_TAR"/);
+  assert.match(script, /compose up -d --build/);
 });
