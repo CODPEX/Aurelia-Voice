@@ -33,7 +33,6 @@ export function createDeepSeekService({ fetchImpl = globalThis.fetch } = {}) {
     if (signal?.aborted) throw new DOMException('请求已取消', 'AbortError');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    timer.unref?.();
     const combined = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     const startedAt = Date.now();
     let response;
@@ -117,7 +116,6 @@ export function createDeepSeekService({ fetchImpl = globalThis.fetch } = {}) {
     if (signal?.aborted) throw new DOMException('请求已取消', 'AbortError');
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-    timer.unref?.();
     const combined = signal ? AbortSignal.any([signal, controller.signal]) : controller.signal;
     const startedAt = Date.now();
     let response;
