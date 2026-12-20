@@ -1,0 +1,15 @@
+node_modules/
+.npm-cache/
+.cache/
+.release-*/
+.deploy-tools/
+.tmp*/
+test-results/
+.env
+data/
+container-data/
+*.log
+*.tgz
+test/.tmp-*/
+.DS_Store
+Thumbs.db

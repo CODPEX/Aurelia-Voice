@@ -1,0 +1,61 @@
+{
+  "name": "aurelia-voice",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Aurelia Voice — 家庭语音智能中枢，让小爱音箱通过 DeepSeek 实现低延迟、流式分句播报的智能对话，支持 NAS 一键部署。",
+  "author": "CODPEX <https://github.com/CODPEX>",
+  "license": "GPL-3.0-only",
+  "homepage": "https://github.com/CODPEX/Aurelia-Voice#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CODPEX/Aurelia-Voice.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CODPEX/Aurelia-Voice/issues"
+  },
+  "keywords": [
+    "aurelia-voice",
+    "xiaomi",
+    "xiaomi-speaker",
+    "deepseek",
+    "voice-assistant",
+    "home-automation",
+    "nas",
+    "docker",
+    "self-hosted"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "dev:web": "vite --config web/vite.config.js",
+    "build:web": "vite build --config web/vite.config.js",
+    "typecheck:web": "tsc --noEmit -p web/tsconfig.json",
+    "test": "node --test --test-isolation=none test/auth.test.js test/config.test.js test/conversation.test.js test/deepseek.test.js test/release.test.js test/reply-stream.test.js test/runtime.test.js test/security.test.js test/server.test.js test/voice.test.js",
+    "check": "node scripts/check-syntax.js && npm run typecheck:web",
+    "smoke:ui": "node scripts/browser-smoke.mjs"
+  },
+  "dependencies": {
+    "@mi-gpt/miot": "1.2.2"
+  },
+  "devDependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/manrope": "^5.3.2",
+    "@mui/icons-material": "^9.6.0",
+    "@mui/material": "^9.6.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "playwright-core": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "yaml": "2.8.1"
+  }
+}

@@ -1,0 +1,33 @@
+services:
+  aurelia-voice:
+    build:
+      context: .
+    image: ${AURELIA_IMAGE:-ghcr.io/codpex/aurelia-voice:latest}
+    container_name: aurelia-voice
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 20s
+    environment:
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?请先运行 scripts/deploy.sh，或在 .env 中设置 ADMIN_PASSWORD}
+      TZ: ${TZ:-Asia/Shanghai}
+      HOST: 0.0.0.0
+      PORT: "8787"
+      DATA_DIR: /app/data
+      NODE_ENV: production
+    ports:
+      - "${PORT:-8787}:8787"
+    volumes:
+      - aurelia_voice_data:/app/data
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  aurelia_voice_data:
+    name: ${AURELIA_DATA_VOLUME:-aurelia-voice-data}
