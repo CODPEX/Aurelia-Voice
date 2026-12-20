@@ -33,7 +33,7 @@
     "dev:web": "vite --config web/vite.config.js",
     "build:web": "vite build --config web/vite.config.js",
     "typecheck:web": "tsc --noEmit -p web/tsconfig.json",
-    "test": "node --test --test-isolation=none test/auth.test.js test/config.test.js test/conversation.test.js test/deepseek.test.js test/release.test.js test/reply-stream.test.js test/runtime.test.js test/security.test.js test/server.test.js test/voice.test.js",
+    "test": "node --test test/auth.test.js test/config.test.js test/conversation.test.js test/deepseek.test.js test/release.test.js test/reply-stream.test.js test/runtime.test.js test/security.test.js test/server.test.js test/voice.test.js",
     "check": "node scripts/check-syntax.js && npm run typecheck:web",
     "smoke:ui": "node scripts/browser-smoke.mjs"
   },
